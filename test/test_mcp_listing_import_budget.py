@@ -255,8 +255,13 @@ FORBIDDEN_BEFORE_THE_LIST = (
 #: ``security.redaction_structured.readings``, which ``redaction_structured.compat`` imports;
 #: the module count rose by that one file, which imports only ``string``, ``unicodedata`` and
 #: ``kiro_crew.default_ignorable``. The other servers had room.
+#: Raised by 1 for ``mcp-core`` (532 to 533): the per-task-kind model and effort fields
+#: live in the new owner ``kiro_crew.config.sections_agent_task_kind`` (``sections_agent``
+#: sits at the line cap), which ``sections_agent`` imports for its ``AgentConfig`` base;
+#: the module count rose by that one file and nothing new loads. The other servers had
+#: room.
 PACKAGE_MODULE_CEILING = {
-    "mcp-core": 532,
+    "mcp-core": 533,
     "mcp-cron": 387,
     "mcp-guide": 381,
     "mcp-mate": 385,
