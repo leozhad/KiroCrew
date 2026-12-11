@@ -255,19 +255,19 @@ FORBIDDEN_BEFORE_THE_LIST = (
 #: ``security.redaction_structured.readings``, which ``redaction_structured.compat`` imports;
 #: the module count rose by that one file, which imports only ``string``, ``unicodedata`` and
 #: ``kiro_crew.default_ignorable``. The other servers had room.
-#: Raised by 1 for ``mcp-core`` (532 to 533): the per-task-kind model and effort fields
-#: live in the new owner ``kiro_crew.config.sections_agent_task_kind`` (``sections_agent``
-#: sits at the line cap), which ``sections_agent`` imports for its ``AgentConfig`` base;
-#: the module count rose by that one file and nothing new loads. The other servers had
-#: room.
+#: Raised by 1 for every server: the per-task-kind model and effort fields live in the
+#: new owner ``kiro_crew.config.sections_agent_task_kind`` (``sections_agent`` sits at the
+#: line cap), which ``sections_agent`` imports for its ``AgentConfig`` base. Every server
+#: loads ``sections_agent`` before its list and none had room left, so each count rose by
+#: that one file and nothing new loads.
 PACKAGE_MODULE_CEILING = {
     "mcp-core": 533,
-    "mcp-cron": 387,
-    "mcp-guide": 381,
-    "mcp-mate": 385,
-    "mcp-work": 382,
-    "mcp-panel": 457,
-    "mcp-dashboard": 386,
+    "mcp-cron": 388,
+    "mcp-guide": 382,
+    "mcp-mate": 386,
+    "mcp-work": 383,
+    "mcp-panel": 458,
+    "mcp-dashboard": 387,
 }
 
 #: The modules that read the two live values in the spawn tools' descriptions. They are
