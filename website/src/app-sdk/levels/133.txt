@@ -1,0 +1,2 @@
+#63670
+app.json agentEnv (environment variables for the app's own agents) is applied; a host below 133 ignores the key and starts the agents without them.

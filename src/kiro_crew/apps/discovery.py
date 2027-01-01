@@ -121,6 +121,8 @@ def _manifest_to_builtin_dict(manifest: AppManifest) -> dict[str, Any]:
         d["agentHomeMasks"] = dict(manifest.agentHomeMasks)
     if manifest.agentWritableDirs is not None:
         d["agentWritableDirs"] = list(manifest.agentWritableDirs)
+    if manifest.agentEnv:
+        d["agentEnv"] = dict(manifest.agentEnv)
     if manifest.ownerCeilings:
         d["ownerCeilings"] = list(manifest.ownerCeilings)
     notif_d = manifest.notifications.to_dict()

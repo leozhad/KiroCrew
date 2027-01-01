@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from kiro_crew.agent_spec_format import NATIVE_SKILL_ALIAS_PREFIX  # noqa: F401
-from kiro_crew.apps import agent_home_masks, agent_readonly_dirs, credential_masks
+from kiro_crew.apps import agent_env, agent_home_masks, agent_readonly_dirs, credential_masks
 from kiro_crew.apps.desktop_manifest import DesktopConfig
 from kiro_crew.apps.manifest_agent_tools import (  # noqa: F401
     _BLOCK_KEYS,
@@ -543,6 +543,7 @@ _KNOWN_FIELDS = frozenset(
         "agentReadOnlyDirs",
         "agentHomeMasks",
         "agentWritableDirs",
+        "agentEnv",
         "ownerCeilings",
     }
 )
@@ -658,6 +659,9 @@ class AppManifest:
     # --- Opt-in: the only home folders the app's own agents may write (agent_home_masks) ---
     agentWritableDirs: list[str] | None = None  # noqa: N815
     agent_writable_dirs_errors: list[str] = field(default_factory=list, repr=False)
+    # --- Environment variables the app's own agents start with (apps.agent_env) ---
+    agentEnv: dict[str, str] = field(default_factory=dict)  # noqa: N815
+    agent_env_errors: list[str] = field(default_factory=list, repr=False)
     # --- Data-home files only the owner edits, in core (owner_ceiling_shape) ---
     ownerCeilings: list[dict[str, Any]] = field(default_factory=list)  # noqa: N815
     owner_ceilings_errors: list[str] = field(default_factory=list, repr=False)
@@ -729,6 +733,7 @@ class AppManifest:
         errors.extend(self.agent_readonly_dirs_errors)
         errors.extend(self.agent_home_masks_errors)
         errors.extend(self.agent_writable_dirs_errors)
+        errors.extend(self.agent_env_errors)
         errors.extend(self.owner_ceilings_errors)
 
         # Path containment check on all app-root-relative resource paths.
@@ -1101,6 +1106,10 @@ class AppManifest:
         if self.agentWritableDirs is not None:
             # Present even when empty: the empty list turns the read-only home on.
             body["agentWritableDirs"] = list(self.agentWritableDirs)
+        if self.agentEnv:
+            # An added or changed variable changes what the app's agents run with, so
+            # tampering must invalidate the signature. Only when non-empty, like the above.
+            body["agentEnv"] = dict(sorted(self.agentEnv.items()))
         if self.ownerCeilings:
             # Which data-home file the owner's page writes, and what it may hold.
             body["ownerCeilings"] = self.ownerCeilings
@@ -1333,6 +1342,8 @@ class AppManifest:
             d["agentHomeMasks"] = dict(self.agentHomeMasks)
         if self.agentWritableDirs is not None:
             d["agentWritableDirs"] = list(self.agentWritableDirs)
+        if self.agentEnv:
+            d["agentEnv"] = dict(self.agentEnv)
         if self.ownerCeilings:
             d["ownerCeilings"] = list(self.ownerCeilings)
         if self.crons:
@@ -1564,6 +1575,8 @@ class AppManifest:
             agent_writable_dirs_errors=agent_home_masks.writable_errors(
                 data.get(agent_home_masks.WRITABLE_KEY)
             ),
+            agentEnv=agent_env.valid_declaration(data.get(agent_env.MANIFEST_KEY)),  # noqa: N815
+            agent_env_errors=agent_env.declaration_errors(data.get(agent_env.MANIFEST_KEY)),
             ownerCeilings=owner_ceilings,  # noqa: N815
             owner_ceilings_errors=owner_ceilings_errors,
             tags=[

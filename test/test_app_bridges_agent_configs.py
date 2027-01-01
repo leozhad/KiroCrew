@@ -189,6 +189,7 @@ class TestBuiltinDeclaredResourcesActuallyRegister:
         declared.discard("agent_readonly_dirs_errors")
         declared.discard("agent_home_masks_errors")
         declared.discard("agent_writable_dirs_errors")
+        declared.discard("agent_env_errors")
         declared.discard("owner_ceilings_errors")
 
         manifest = AppManifest.from_dict(
@@ -213,6 +214,7 @@ class TestBuiltinDeclaredResourcesActuallyRegister:
                 "agentReadOnlyDirs": ["notes"],
                 "agentHomeMasks": {"hide": [".netrc"]},
                 "agentWritableDirs": [".cache/probe"],
+                "agentEnv": {"AWS_REGION": "us-west-2"},
                 "ownerCeilings": [
                     {
                         "file": "probe_policy.json",

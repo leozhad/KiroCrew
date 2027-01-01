@@ -81,6 +81,7 @@ from kiro_crew.runtime_ownership import (
 )
 from kiro_crew.session_allocation_parts import memory_policy as _memory_policy
 from kiro_crew.session_allocation_parts.cold_start_reads import (
+    _app_agent_env,
     _bot_chat_mount_key,
     _claude_auto_memory_needs_cold_start,
     _claude_spawn_ask_needs_cold_start,
@@ -90,6 +91,7 @@ from kiro_crew.session_allocation_parts.cold_start_reads import (
     _is_desktop_chat_key,
     _resume_would_move_the_session,
     _session_masks_need_cold_start,
+    _session_runs_remotely,
     _worker_tool_limited_servers,
 )
 from kiro_crew.session_allocation_parts.errors import (
@@ -168,18 +170,6 @@ async def _end_started_provider(owner: Any, provider: Any) -> None:
             inner = getattr(provider, "_client", None)
             owner = getattr(inner, "_runtime", None) or inner
             note_unobserved_kill(bot_key, f"refused-start:{id(provider)}", owner=owner)
-
-
-async def _session_runs_remotely(session_key: str) -> bool:
-    """Whether this session is bound to a remote session environment.
-
-    Fails closed: an unreadable choice record answers True, so the session
-    cold-starts and the runtime seam reports the error instead of a warm local
-    engine quietly serving it.
-    """
-    from kiro_crew.session_environment import session_runs_remotely
-
-    return await asyncio.to_thread(session_runs_remotely, session_key)
 
 
 async def _reacquire_and_validate(
@@ -913,8 +903,8 @@ async def _get_or_create_impl(
             return False
         _skip_hidden_cwd()
         # The project profile came from the dropped cwd; the default directory
-        # starts with the caller's own selection only.
-        extra_env = caller_env
+        # starts with the caller's own selection and the app's ``agentEnv`` only.
+        extra_env = await asyncio.to_thread(_app_agent_env, key, caller_env)
         bound_profile = None
         return True
 
@@ -953,6 +943,9 @@ async def _get_or_create_impl(
                 bound_profile,
             )
         extra_env = bound_env
+    # An app's own agent starts with its app's ``agentEnv`` under these values
+    # (``apps.agent_env``), so it takes no pooled or shared process started without it.
+    extra_env = await asyncio.to_thread(_app_agent_env, key, extra_env)
     # KAS approve-for-me: only a session a person opted in starts its engine with
     # the switch on, and it keys onto a process of its own (``acp.kas_approve_for_me``).
     extra_env = kas_approve_for_me.session_env(key, extra_env)

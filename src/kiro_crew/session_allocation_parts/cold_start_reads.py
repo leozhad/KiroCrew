@@ -8,6 +8,7 @@ event loop at their call sites.
 
 from __future__ import annotations
 
+import asyncio
 import os
 from typing import Any
 
@@ -103,6 +104,26 @@ def _session_masks_need_cold_start(key: str) -> bool:
         raise
     except Exception:
         return True
+
+
+def _app_agent_env(key: str, extra_env: dict[str, str] | None) -> dict[str, str] | None:
+    """*extra_env* over the ``agentEnv`` of the app whose own agent *key* runs
+    (``apps.agent_env.session_env``). Blocking."""
+    from kiro_crew.apps.agent_env import session_env
+
+    return session_env(key, extra_env)
+
+
+async def _session_runs_remotely(session_key: str) -> bool:
+    """Whether this session is bound to a remote session environment.
+
+    Fails closed: an unreadable choice record answers True, so the session
+    cold-starts and the runtime seam reports the error instead of a warm local
+    engine quietly serving it.
+    """
+    from kiro_crew.session_environment import session_runs_remotely
+
+    return await asyncio.to_thread(session_runs_remotely, session_key)
 
 
 def _is_desktop_chat_key(key: str) -> bool:

@@ -95,7 +95,7 @@ these groups when it is non-empty: `notifications`, `crons`, `contributes`,
 `setup`, `mcpServers`, `backend`, `ui`, `agents`, `skills`, `sops`,
 `dependencies`, `platform`, `publishProvider`, `config_keys`, `credentialMasks`,
 `agentReadOnlyDirs`, `agentHomeMasks`, `agentWritableDirs` (also when empty),
-`ownerCeilings`, `desktop` and `agentTools`. An empty group is left
+`agentEnv`, `ownerCeilings`, `desktop` and `agentTools`. An empty group is left
 out of the signed bytes. `displayName`, `description` and `author` are display text
 and are not signed.
 
@@ -2733,6 +2733,34 @@ writable, since the sandbox builds its masks there. List the cache and state fol
 your agents' tools write (a build tool's cache, the agent CLI's own state), or they fail
 with "Read-only file system".
 
+## Agent environment
+
+### `agentEnv`: Variables Your Own Agents Start With
+
+An app whose agents' tools read settings from the environment names them:
+
+```json
+{
+  "agentEnv": {"AWS_PROFILE": "my-app-reader", "AWS_REGION": "us-west-2"}
+}
+```
+
+Every agent process Kiro Crew starts for one of your app's own agents (a palette
+command, an agent turn, a cron that runs it) starts with these variables. A session that
+is not one of your app's agents is not changed. A cron entry's own `env` still applies to
+its run, and wins a name both set.
+
+- Hosts at App Kit seam level 133 or later apply this key. An older host ignores it and
+  starts your agents without the variables (read `ctx.sdk_level`).
+- At most 32 names. Each must be one `agent.env` accepts: an environment-variable name,
+  not one Kiro Crew, the sandbox or a runtime owns (`PATH`, `HOME`, `LD_*`, `KIRO*` and
+  the rest of that list), not credential-shaped (`*_TOKEN`, `*_SECRET`, `*_KEY` and the
+  like), and not one the agent environment scrub removes. Any other refuses the manifest.
+  Keep credentials out of it: the values sit in plain text in `app.json`.
+- A name the operator's `agent.env` also sets keeps the operator's value.
+- Your agents never share a process with a session started without these variables.
+- It sets variables only. To hide a home path from your agents use `agentHomeMasks`.
+
 ## Owner ceilings
 
 ### `ownerCeilings`: Settings Only the Owner Changes
@@ -3302,6 +3330,8 @@ before it runs your command, which is the same silent failure:
   relative to the home folder) (see [Agent home masks](#agent-home-masks))
 - `agentWritableDirs` must be an array of at most 32 paths relative to the home folder
   (see [`agentWritableDirs`](#agentwritabledirs-the-only-folders-your-own-agents-write))
+- `agentEnv` must be an object of at most 32 `NAME: value` strings whose names
+  `agent.env` accepts (see [Agent environment](#agent-environment))
 - `ownerCeilings` must be an array of 1 to 4 ceilings in the grammar of
   [Owner ceilings](#owner-ceilings); any error refuses the manifest
 - Each cron entry must have a `name`, must specify either `every` or `cron_expr`,
